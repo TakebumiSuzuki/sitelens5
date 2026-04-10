@@ -2,7 +2,10 @@
   "permissions": {
     "allow": [
       "mcp__plugin_context7_context7__resolve-library-id",
-      "mcp__plugin_context7_context7__query-docs"
+      "mcp__plugin_context7_context7__query-docs",
+      "Bash(npm run:*)",
+      "Bash(python3:*)",
+      "Bash(/Users/takebumi/Documents/Python_Codes/SiteLens5/backend/.venv/bin/python3:*)"
     ]
   }
 }

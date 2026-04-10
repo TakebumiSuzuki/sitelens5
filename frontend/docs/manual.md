@@ -1,20 +1,20 @@
-# SiteLens5 Chrome Extension — 使い方
+# SiteLens5 Chrome Extension — User Guide
 
-Vite + Vue 3 + CRXJS + Tailwind CSS v4 で構築した Chrome 拡張機能 (Manifest V3) です。
-任意のウェブサイト上でポップアップから「Analyze this site」ボタンを押すと、現在のページの HTML をバックエンドに送信し、解析結果のURL群を3カテゴリに分けて表示します。
+A Chrome extension (Manifest V3) built with Vite + Vue 3 + CRXJS + Tailwind CSS v4.
+Click the "Analyse this site" button in the popup on any website to send the current page's HTML to the backend for analysis. The results are displayed as URLs grouped into three categories.
 
 ---
 
-## 1. 前提
+## 1. Prerequisites
 
-- Node.js 18 以上 (推奨: 20 LTS)
+- Node.js 18 or higher (recommended: 20 LTS)
 - npm
-- Google Chrome (または Chromium 系ブラウザ)
-- バックエンド (開発中は `http://localhost:5000/api/analyze` を想定)
+- Google Chrome (or a Chromium-based browser)
+- Backend server (during development, assumes `http://localhost:5000/api/analyze`)
 
 ---
 
-## 2. セットアップ
+## 2. Setup
 
 ```bash
 cd frontend
@@ -23,51 +23,51 @@ npm install
 
 ---
 
-## 3. 開発モード (HMR あり)
+## 3. Development Mode (with HMR)
 
 ```bash
 npm run dev
 ```
 
-- Vite が起動し、`frontend/dist/` に拡張機能ファイルがリアルタイム生成されます。
-- ソース (`src/App.vue` など) を編集すると、ポップアップが自動リロードされます。
-- ターミナルは起動したままにしてください。
+- Vite starts up and generates extension files in real time under `frontend/dist/`.
+- Editing source files (e.g. `src/App.vue`) will automatically reload the popup.
+- Keep the terminal running.
 
 ---
 
-## 4. Chrome に拡張機能を読み込む
+## 4. Loading the Extension in Chrome
 
-1. Chrome で `chrome://extensions` を開く
-2. 右上の **デベロッパーモード** を ON
-3. **「パッケージ化されていない拡張機能を読み込む」** をクリック
-4. `frontend/dist` フォルダを選択
+1. Open `chrome://extensions` in Chrome
+2. Enable **Developer mode** (top-right toggle)
+3. Click **"Load unpacked"**
+4. Select the `frontend/dist` folder
 
-ツールバーに SiteLens のアイコンが表示されれば成功です。表示されない場合は拡張機能一覧の「パズルピース」アイコンからピン留めしてください。
+If the SiteLens icon appears in the toolbar, the installation was successful. If it does not appear, click the "puzzle piece" icon in the extensions area and pin SiteLens.
 
-> **ソースを変更したとき:** `npm run dev` 実行中であれば自動で再ビルドされますが、`manifest.config.ts` を変更した場合は `chrome://extensions` の SiteLens カード右下の **再読み込みボタン (↻)** を押してください。
+> **When you change source files:** If `npm run dev` is running, the extension will rebuild automatically. However, if you change `manifest.config.ts`, you must click the **reload button (↻)** on the SiteLens card in `chrome://extensions`.
 
 ---
 
-## 5. 基本的な使い方
+## 5. Basic Usage
 
-1. 解析したいウェブサイトを開く (例: `https://example.com`)
-2. ツールバーの **SiteLens アイコン** をクリック → ポップアップが開く
-3. **「Analyze this site」** ボタンをクリック
-4. ボタンが「Analyzing...」になり、バックエンドに HTML が送信される
-   - 送信先: `POST http://localhost:5000/api/analyze`
-   - 送信ボディ: `{ "page_content": "<html>...</html>" }`
-5. 約30秒後、レスポンスが返ると以下の3セクションに分けてリンクが表示されます:
+1. Open the website you want to analyse (e.g. `https://example.com`)
+2. Click the **SiteLens icon** in the toolbar to open the popup
+3. Click the **"Analyse this site"** button
+4. The button changes to "Analysing..." and the HTML is sent to the backend
+   - Destination: `POST http://localhost:5000/api/analyze`
+   - Request body: `{ "page_content": "<html>...</html>" }`
+5. After roughly 30 seconds, the response is displayed in three sections:
    - **Landing Pages**
    - **Products & Services**
    - **FAQ Pages**
-6. 各URLはクリックすると新しいタブで開きます
-7. ポップアップを閉じて再度開いても、**前回の結果が復元** されます (`chrome.storage.local` に保存)
+6. Each URL opens in a new tab when clicked
+7. If you close and reopen the popup, **the previous results are restored** (saved in `chrome.storage.local`)
 
 ---
 
-## 6. 期待されるバックエンドの仕様
+## 6. Expected Backend Specification
 
-### リクエスト
+### Request
 
 ```
 POST http://localhost:5000/api/analyze
@@ -78,7 +78,7 @@ Content-Type: application/json
 }
 ```
 
-### レスポンス (JSON)
+### Response (JSON)
 
 ```json
 {
@@ -88,77 +88,66 @@ Content-Type: application/json
 }
 ```
 
-- 各キーの値は **実際の JSON 配列** (文字列化された配列ではない)
-- 配列が空でも OK (その場合「None」と表示)
-- タイムアウト: 60秒 (フロント側で `AbortController` により強制中断)
-
-### CORS
-
-拡張機能からのリクエストでは、バックエンドで以下のヘッダーを返す必要があります:
-
-```
-Access-Control-Allow-Origin: chrome-extension://<extension-id>
-Access-Control-Allow-Methods: POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type
-```
-
-または開発中は `Access-Control-Allow-Origin: *` でも動きます。
-(Flask の場合 `flask-cors` の導入が手軽です。)
+- Each key's value must be an **actual JSON array** (not a stringified array)
+- Empty arrays are acceptable (displayed as "None" in the UI)
+- Timeout: 60 seconds (enforced by `AbortController` in the background service worker)
 
 ---
 
-## 7. 本番ビルド
+## 7. Production Build
 
 ```bash
 npm run build
 ```
 
-- 型チェック (`vue-tsc`) → `vite build` が走り、`dist/` に最終成果物が出力されます。
-- これを ZIP にまとめて Chrome ウェブストアに提出したり、上記と同じ手順でローカル読み込みできます。
+- Runs type checking (`vue-tsc`) followed by `vite build`, outputting the final artefacts to `dist/`.
+- You can submit this as a ZIP to the Chrome Web Store, or load it locally using the same procedure described above.
 
 ---
 
-## 8. トラブルシューティング
+## 8. Troubleshooting
 
-| 症状 | 対処 |
+| Symptom | Resolution |
 |---|---|
-| ポップアップを開いても何も表示されない | ポップアップを右クリック → **「検証」** で DevTools を開き、Console のエラーを確認 |
-| `Failed to fetch` / ネットワークエラー | バックエンド (`localhost:5000`) が起動していない、または CORS 設定が不足 |
-| `Request timed out.` | バックエンド処理が60秒以上かかっている。`src/composables/useAnalyze.ts` の `REQUEST_TIMEOUT_MS` を調整 |
-| アイコンが真っ黒/未表示 | `public/icon-128.png` はプレースホルダ (1x1 PNG) です。任意の 128x128 PNG に差し替えてください |
-| ソース変更が反映されない | `chrome://extensions` で SiteLens の **再読み込みボタン (↻)** を押す。`manifest.config.ts` を変更した場合は特に必須 |
-| `host_permissions` エラー | バックエンドの URL を変更した場合は `manifest.config.ts` の `host_permissions` も更新する |
+| Popup opens but nothing is displayed | Right-click the popup → **"Inspect"** to open DevTools and check the Console for errors |
+| `Failed to fetch` / network error | The backend (`localhost:5000`) is not running |
+| `Request cancelled.` | The backend took longer than 60 seconds. Adjust `REQUEST_TIMEOUT_MS` in `src/background.ts` |
+| Icon is black or not shown | `public/icon-128.png` is a placeholder (1×1 PNG). Replace it with a proper 128×128 PNG |
+| Source changes are not reflected | Click the **reload button (↻)** on SiteLens in `chrome://extensions`. This is especially important after changing `manifest.config.ts` |
+| `host_permissions` error | If you change the backend URL, also update `host_permissions` in `manifest.config.ts` |
 
 ---
 
-## 9. 設定を変更したい場所
+## 9. Configuration Reference
 
-| やりたいこと | 編集するファイル |
+| What you want to change | File to edit |
 |---|---|
-| バックエンド URL を変える | `src/composables/useAnalyze.ts` の `API_URL`、`manifest.config.ts` の `host_permissions` |
-| タイムアウト時間を変える | `src/composables/useAnalyze.ts` の `REQUEST_TIMEOUT_MS` |
-| ポップアップの見た目・文言 | `src/App.vue` |
-| 拡張機能の名前・説明・権限 | `manifest.config.ts` |
-| 表示する3セクションの並び・ラベル | `src/App.vue` の `sections` 配列 |
+| Backend URL | `src/background.ts` — `API_URL` constant, and `manifest.config.ts` — `host_permissions` |
+| Timeout duration | `src/background.ts` — `REQUEST_TIMEOUT_MS` constant |
+| Popup appearance and text | `src/App.vue` |
+| Extension name, description, and permissions | `manifest.config.ts` |
+| The three section labels and order | `src/App.vue` — `sections` array |
 
 ---
 
-## 10. プロジェクト構成
+## 10. Project Structure
 
 ```
 frontend/
-├── docs/manual.md              # このファイル
-├── index.html                  # popup エントリ
-├── manifest.config.ts          # CRXJS で MV3 manifest を生成
-├── vite.config.ts              # Vite 設定 (Vue + Tailwind v4 + CRXJS)
+├── docs/manual.md              # This file
+├── index.html                  # Popup entry point
+├── manifest.config.ts          # CRXJS MV3 manifest definition
+├── vite.config.ts              # Vite config (Vue + Tailwind v4 + CRXJS)
 ├── public/
-│   └── icon-128.png            # プレースホルダアイコン
+│   └── icon-128.png            # Placeholder icon
 └── src/
-    ├── main.ts                 # Vue アプリマウント
-    ├── App.vue                 # ポップアップ UI
+    ├── main.ts                 # Vue app mount
+    ├── App.vue                 # Popup UI
+    ├── background.ts           # Service worker (API call, timeout, storage)
+    ├── constants.ts             # Storage key constants
     ├── style.css               # @import "tailwindcss";
-    ├── types.ts                # AnalyzeResponse 型
+    ├── types.ts                # TypeScript type definitions
     ├── env.d.ts                # Vue shim
     └── composables/
-        └── useAnalyze.ts       # HTML取得・fetch・storage のロジック
+        └── useAnalyze.ts       # State management and tab HTML extraction
 ```

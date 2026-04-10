@@ -1,98 +1,93 @@
-# SiteLens5 Backend マニュアル
+# SiteLens5 Backend Manual
 
-Flask + Google Gemini を使った HTML リンク解析 API のマニュアルです。
-受け取った HTML を Gemini に解析させ、含まれるリンクの中から「ランディングページ」「商品・サービスページ」「FAQページ」と思われる URL を抽出して返します。
+Manual for the HTML link analysis API built with Flask + Google Gemini.
+It sends received HTML to Gemini for analysis and extracts URLs that appear to be "landing pages", "product/service pages", or "FAQ pages" from the links contained within.
 
 ---
 
-## 1. 構成
+## 1. Structure
 
 ```
 backend/
-├── app.py              # Flask アプリ本体（エンドポイント定義）
-├── gemini_client.py    # Gemini 呼び出しとプロンプト
-├── schemas.py          # Pydantic モデル（リクエスト/レスポンス）
-├── requirements.txt    # 依存パッケージ
-├── .env.example        # 環境変数テンプレート
+├── app.py              # Flask application (endpoint definitions)
+├── gemini_client.py    # Gemini invocation and prompt
+├── schemas.py          # Pydantic models (request/response)
+├── requirements.txt    # Dependencies
+├── .env                # Environment variables (not committed)
 └── docs/
-    └── manual.md       # このファイル
+    └── manual.md       # This file
 ```
 
-### 使用ライブラリ
+### Libraries Used
 
-| ライブラリ | 用途 |
+| Library | Purpose |
 | --- | --- |
-| `flask` (>=3.1.0) | HTTP サーバ / ルーティング |
-| `pydantic` (>=2.9.0) | リクエスト・レスポンスのバリデーション、Gemini の構造化出力スキーマ |
-| `google-genai` (>=1.33.0) | Google Gemini 公式 Python SDK |
-| `python-dotenv` (>=1.0.1) | `.env` ファイルから環境変数を読み込み |
+| `flask` (>=3.1.0) | HTTP server / routing |
+| `pydantic` (>=2.9.0) | Request/response validation and Gemini structured output schema |
+| `google-genai` (>=1.33.0) | Google Gemini official Python SDK |
+| `python-dotenv` (>=1.0.1) | Load environment variables from `.env` file |
 
 ---
 
-## 2. セットアップ
+## 2. Setup
 
-### 2.1 前提条件
+### 2.1 Prerequisites
 
-- Python 3.10 以上
-- Google AI Studio で発行した Gemini API キー
+- Python 3.10 or higher
+- A Gemini API key issued from Google AI Studio
 
-### 2.2 仮想環境の作成と依存インストール
+### 2.2 Creating a Virtual Environment and Installing Dependencies
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate          # Windows の場合: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate          # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2.3 環境変数の設定
+### 2.3 Setting Environment Variables
 
-`.env.example` をコピーして `.env` を作成し、API キーを記入します。
-
-```bash
-cp .env.example .env
-```
-
-`.env` の内容:
+Contents of `.env`:
 
 ```
 GEMINI_API_KEY=your-actual-api-key
 ```
 
-`.env` ファイルは `.gitignore` に含まれているため、リポジトリにコミットされません。
+The `.env` file is included in `.gitignore` and will not be committed to the repository.
 
 ---
 
-## 3. サーバの起動
+## 3. Starting the Server
 
 ```bash
-python app.py
+source .venv/bin/activate  # Enter the virtual environment
+flask run
 ```
 
-デフォルトで `http://0.0.0.0:5000` で待ち受けます。
-停止は `Ctrl + C` です。
+By default, it listens on `http://0.0.0.0:5000`.
+Press `Ctrl + C` to stop.
 
 ---
 
-## 4. API 仕様
+## 4. API Specification
 
-### エンドポイント
+### Endpoint
 
 ```
 POST /api/analyze
 ```
 
-### リクエスト
+### Request
 
 - **Headers**
   - `Content-Type: application/json`
 - **Body (JSON)**
 
-| フィールド | 型 | 必須 | 説明 |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `page_content` | string | ✔ | 解析対象の HTML 文字列（1文字以上） |
+| `page_content` | string | Yes | HTML string to analyse (minimum 1 character) |
 
-例:
+Example:
 
 ```json
 {
@@ -100,7 +95,7 @@ POST /api/analyze
 }
 ```
 
-### レスポンス
+### Response
 
 #### 200 OK
 
@@ -112,41 +107,41 @@ POST /api/analyze
 }
 ```
 
-| フィールド | 型 | 説明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `landing_pages` | string[] | ランディングページ（トップ・ホーム）と思われる URL |
-| `products_and_services` | string[] | 商品・サービス紹介ページと思われる URL |
-| `FAQ_pages` | string[] | FAQ / よくある質問 / ヘルプページと思われる URL |
+| `landing_pages` | string[] | URLs considered to be landing pages (top/home pages) |
+| `products_and_services` | string[] | URLs considered to be product/service pages |
+| `FAQ_pages` | string[] | URLs considered to be FAQ / help pages |
 
-該当するリンクがないカテゴリは空配列 `[]` を返します。
+Categories with no matching links return an empty array `[]`.
 
 #### 400 Bad Request
 
-リクエストボディが不正な場合（`page_content` が無い、空文字など）。
+Returned when the request body is invalid (e.g. `page_content` is missing or empty).
 
 ```json
 {
   "error": "invalid_request",
-  "details": [ ... Pydantic のエラー詳細 ... ]
+  "details": [ ... Pydantic error details ... ]
 }
 ```
 
 #### 500 Internal Server Error
 
-Gemini API 呼び出しの失敗など、予期しないエラー。
+Unexpected errors, such as a failure when calling the Gemini API.
 
 ```json
 {
   "error": "internal_error",
-  "message": "エラーメッセージ"
+  "message": "Error message"
 }
 ```
 
 ---
 
-## 5. 動作確認
+## 5. Testing
 
-### curl での呼び出し例
+### Example call with curl
 
 ```bash
 curl -X POST http://localhost:5000/api/analyze \
@@ -156,7 +151,7 @@ curl -X POST http://localhost:5000/api/analyze \
   }'
 ```
 
-期待されるレスポンス（例）:
+Expected response (example):
 
 ```json
 {
@@ -166,7 +161,7 @@ curl -X POST http://localhost:5000/api/analyze \
 }
 ```
 
-### Python からの呼び出し例
+### Example call from Python
 
 ```python
 import requests
@@ -182,58 +177,48 @@ print(resp.json())
 
 ---
 
-## 6. 内部動作の概要
+## 6. How It Works
 
-1. **リクエスト受信** (`app.py`)
-   Flask が `POST /api/analyze` を受け取り、`AnalyzeRequest` でバリデーションします。
+1. **Receiving the request** (`app.py`)
+   Flask receives `POST /api/analyze` and validates the payload with `AnalyzeRequest`.
 
-2. **Gemini 呼び出し** (`gemini_client.py`)
-   `google-genai` SDK の `client.models.generate_content()` を呼び出します。
-   - モデル: `gemini-pro-3.1-preview`
-   - `response_mime_type="application/json"` と `response_schema=AnalyzeResponse` を指定し、**構造化出力（Structured Output）** を強制しています。これにより Gemini は必ず指定したスキーマに沿った JSON を返します。
+2. **Calling Gemini** (`gemini_client.py`)
+   Invokes `client.models.generate_content()` from the `google-genai` SDK.
+   - Model: `gemini-3.1-pro-preview`
+   - Specifies `response_mime_type="application/json"` and `response_schema=AnalyzeResponse` to enforce **Structured Output**. This ensures Gemini always returns JSON conforming to the specified schema.
 
-3. **レスポンス整形**
-   Gemini が返した JSON を `AnalyzeResponse` Pydantic モデルにパースし、`jsonify` でクライアントに返します。
+3. **Formatting the response**
+   The JSON returned by Gemini is parsed into the `AnalyzeResponse` Pydantic model and sent to the client via `jsonify`.
 
-### プロンプト
+### Prompt
 
-`gemini_client.py` の `PROMPT` 定数に定義されています。HTML 本文はプロンプトと別に `contents=[PROMPT, html]` の形で渡されます。
+Defined in the `PROMPT` constant in `gemini_client.py`. The HTML body is passed separately from the prompt in the form `contents=[PROMPT, html]`.
 
 ---
 
-## 7. トラブルシューティング
+## 7. Troubleshooting
 
-| 症状 | 原因 / 対処 |
+| Symptom | Cause / Resolution |
 | --- | --- |
-| 起動時に `google.auth ...` 関連のエラー | `GEMINI_API_KEY` が `.env` に設定されていない。`.env` を確認してください |
-| 500 エラーで `NOT_FOUND` / `model not found` | モデル ID `gemini-pro-3.1-preview` がアカウントで利用できない。`gemini_client.py` の `MODEL_ID` を現行のプレビュー ID（例: `gemini-3-pro-preview`）や `gemini-2.5-pro` に変更してください |
-| 400 エラー `invalid_request` | リクエスト JSON に `page_content` が無い、または空文字。必須フィールドを確認してください |
-| レスポンスの配列が全て空 | HTML に該当しそうなリンクが無い、または Gemini がそう判断した。HTML 内容を確認してください |
-| CORS エラー（ブラウザから直接叩く場合） | 本 API は CORS を有効にしていません。必要なら `flask-cors` を追加し `CORS(app)` を有効化してください |
+| `google.auth ...` error on startup | `GEMINI_API_KEY` is not set in `.env`. Check your `.env` file |
+| 500 error with `NOT_FOUND` / `model not found` | The model ID `gemini-3.1-pro-preview` is not available for your account. Change `MODEL_ID` in `gemini_client.py` to a currently available ID (e.g. `gemini-2.5-pro`) |
+| 400 error `invalid_request` | The request JSON is missing `page_content` or it is an empty string. Check the required fields |
+| All response arrays are empty | The HTML contains no links matching the categories, or Gemini determined there were none. Check the HTML content |
+| CORS error (when calling directly from a browser) | This API does not enable CORS. If required, add `flask-cors` and enable it with `CORS(app)` |
 
 ---
 
-## 8. 設定の変更
+## 8. Changing Configuration
 
-### モデルを変える
+### Changing the model
 
 `backend/gemini_client.py`:
 
 ```python
-MODEL_ID = "gemini-pro-3.1-preview"   # ← ここを変更
+MODEL_ID = "gemini-3.1-pro-preview"   # ← Change this
 ```
 
-### プロンプトを変える
+### Changing the prompt
 
-同じく `backend/gemini_client.py` の `PROMPT` 定数を編集してください。
-レスポンスのキー名（`landing_pages` / `products_and_services` / `FAQ_pages`）は `schemas.py` の `AnalyzeResponse` と連動しているため、キー名を変える場合は両方を揃える必要があります。
-
-### ポートを変える
-
-`backend/app.py` 末尾:
-
-```python
-app.run(host="0.0.0.0", port=5000, debug=True)
-```
-
-`port` を任意の番号に変更してください。
+Edit the `PROMPT` constant in `backend/gemini_client.py`.
+The response key names (`landing_pages` / `products_and_services` / `FAQ_pages`) are linked to `AnalyzeResponse` in `schemas.py`, so if you change the key names, you must update both files accordingly.

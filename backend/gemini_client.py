@@ -3,15 +3,15 @@ from google.genai import types
 
 from schemas import AnalyzeResponse
 
-MODEL_ID = "gemini-pro-3.1-preview"
+MODEL_ID = "gemini-3.1-pro-preview"
 
-PROMPT = """あなたはHTML解析の専門家です。以下のHTMLを解析し、含まれる<a>タグのリンクの中から、次の3つのカテゴリに該当するURLを抽出してください。
+PROMPT = """You are an expert in HTML analysis. Analyse the following HTML and extract URLs from the <a> tags that fall into the following three categories.
 
-1. landing_pages: ランディングページ（トップページ、ホームページ、サイトの入り口と思われるページ）へのリンク
-2. products_and_services: この会社が提供しているサービスや商品のページへのリンク
-3. FAQ_pages: FAQ、よくある質問、ヘルプなどが掲載されているページへのリンク
+1. landing_pages: Links to landing pages (top pages, home pages, or pages that appear to be the main entry point of the site)
+2. products_and_services: Links to pages for products or services offered by this company
+3. FAQ_pages: Links to pages containing FAQs, frequently asked questions, or help content
 
-各カテゴリに該当するリンクがない場合は空の配列を返してください。URLは可能な限り絶対URLで返してください。該当しないリンクは含めないでください。"""
+If no links match a given category, return an empty array for that category. Return absolute URLs wherever possible. Do not include links that do not match any of the categories."""
 
 
 _client = genai.Client()

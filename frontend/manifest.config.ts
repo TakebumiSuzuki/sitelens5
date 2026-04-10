@@ -18,4 +18,8 @@ export default defineManifest({
   },
   permissions: ['activeTab', 'scripting', 'storage'],
   host_permissions: ['http://localhost:5000/*'],
+  background: {
+    service_worker: 'src/background.ts',
+    type: 'module' as const,
+  },
 })
