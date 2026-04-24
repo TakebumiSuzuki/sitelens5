@@ -77,6 +77,7 @@ export function useAnalyze() {
       const response: BgResponse = await chrome.runtime.sendMessage(msg)
 
       if (requestId !== activeRequestId) return
+      if (response.kind !== 'analyze') return
 
       if (response.ok) {
         result.value = response.data
